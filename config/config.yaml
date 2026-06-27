@@ -1,0 +1,186 @@
+# =============================================================================
+# Biotech NLP Pipeline - Configuration
+# =============================================================================
+
+project:
+  name: biotech-nlp-pipeline
+  version: "1.0.0"
+  domain: biotechnology
+  description: >
+    End-to-end NLP pipeline for biotechnology and life sciences,
+    covering binary classification, multiclass classification,
+    named entity recognition, sub-classification, and
+    retrieval-augmented generation (RAG).
+
+# -----------------------------------------------------------------------------
+# Data Paths
+# -----------------------------------------------------------------------------
+paths:
+  data_dir: data/
+  output_dir: outputs/
+  model_dir: outputs/models/
+  logs_dir: outputs/logs/
+  figures_dir: outputs/figures/
+  cache_dir: .cache/
+
+# -----------------------------------------------------------------------------
+# Datasets
+# -----------------------------------------------------------------------------
+datasets:
+  binary:
+    name: qiaojin/PubMedQA
+    subset: pqa_labeled
+    text_column: question
+    context_column: context
+    label_column: final_decision
+    description: >
+      PubMedQA labeled split for binary yes/no/maybe classification
+      of biomedical research questions.
+
+  multiclass:
+    name: openlifescienceai/medmcqa
+    text_column: question
+    label_column: subject_name
+    description: >
+      MedMCQA dataset with subject-level labels for multiclass
+      classification across medical and biotech disciplines.
+
+  ner:
+    name: bc2gm_corpus
+    tokens_column: tokens
+    tags_column: ner_tags
+    description: >
+      BioCreative II Gene Mention corpus for biomedical named
+      entity recognition of gene and protein names.
+
+  sub_classification:
+    name: openlifescienceai/medmcqa
+    text_column: question
+    label_column: topic_name
+    description: >
+      MedMCQA dataset with topic-level labels for fine-grained
+      sub-classification within biotech subjects.
+
+  rag_knowledge:
+    sources:
+      - name: qiaojin/PubMedQA
+        subset: pqa_artificial
+        text_column: question
+        context_column: context
+        description: >
+          PubMedQA artificial split providing large-scale
+          question-context pairs for knowledge base construction.
+      - name: GBaker/MedQA-USMLE-4-options
+        text_column: question
+        context_column: options
+        description: >
+          MedQA USMLE 4-option dataset for medical question
+          answering and retrieval evaluation.
+
+# -----------------------------------------------------------------------------
+# Models
+# -----------------------------------------------------------------------------
+models:
+  classification:
+    name: microsoft/BiomedNLP-BiomedBERT-base-uncased-abstract-fulltext
+    description: >
+      BiomedBERT pretrained on PubMed abstracts and full-text articles,
+      used as the backbone for binary and multiclass classification.
+
+  ner_training:
+    name: dmis-lab/biobert-v1.1
+    description: >
+      BioBERT v1.1 pretrained on PubMed, used for fine-tuning
+      named entity recognition on biomedical corpora.
+
+  ner_production:
+    name: d4data/biomedical-ner-all
+    description: >
+      Pre-fine-tuned biomedical NER model for production inference,
+      recognizing genes, diseases, chemicals, and species.
+
+  embeddings:
+    name: sentence-transformers/all-MiniLM-L6-v2
+    description: >
+      Lightweight sentence-transformer for generating dense
+      embeddings used in the RAG retrieval stage.
+
+  generator:
+    name: google/flan-t5-base
+    description: >
+      Flan-T5 base model for conditional text generation
+      in the RAG answer synthesis stage.
+
+  evaluator:
+    name: cross-encoder/nli-deberta-v3-base
+    description: >
+      DeBERTa-v3 cross-encoder for natural language inference,
+      used to evaluate RAG answer faithfulness.
+
+# -----------------------------------------------------------------------------
+# Training Parameters
+# -----------------------------------------------------------------------------
+training:
+  epochs: 5
+  batch_size: 16
+  eval_batch_size: 32
+  learning_rate: 2.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  max_length: 512
+  gradient_accumulation_steps: 2
+  fp16: true
+  seed: 42
+  early_stopping_patience: 3
+  metric_for_best_model: f1
+  save_total_limit: 2
+  logging_steps: 50
+  eval_strategy: epoch
+  save_strategy: epoch
+
+# -----------------------------------------------------------------------------
+# RAG Parameters
+# -----------------------------------------------------------------------------
+rag:
+  chunk_size: 256
+  chunk_overlap: 64
+  top_k: 5
+  max_gen_length: 256
+  temperature: 0.7
+  num_beams: 4
+  index_type: flat
+  normalize_embeddings: true
+  retrieval_batch_size: 64
+
+# -----------------------------------------------------------------------------
+# Preprocessing
+# -----------------------------------------------------------------------------
+preprocessing:
+  lowercase: true
+  remove_stopwords: false
+  min_token_length: 2
+  max_vocab_size: 50000
+  biotech_patterns:
+    - "\\b[A-Z][a-z]*\\d+\\b"           # Gene names like Brca1, P53
+    - "\\b\\d+\\.\\d+\\s*%\\b"           # Percentages
+    - "\\bIC50\\b"                        # Drug potency
+    - "\\bEC50\\b"                        # Effective concentration
+    - "\\bKd\\b"                          # Dissociation constant
+    - "\\bpH\\s*\\d+\\.?\\d*\\b"          # pH values
+    - "\\b\\d+\\s*(mg|ug|ng|mL|uL)\\b"   # Dosage units
+    - "\\bCRISPR\\b"                      # Gene editing
+    - "\\bPCR\\b"                         # Polymerase chain reaction
+    - "\\bELISA\\b"                       # Immunoassay
+
+# -----------------------------------------------------------------------------
+# Web Application
+# -----------------------------------------------------------------------------
+webapp:
+  host: "0.0.0.0"
+  port: 8000
+  debug: false
+  workers: 4
+  allowed_hosts:
+    - "localhost"
+    - "127.0.0.1"
+    - "0.0.0.0"

@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biotech NLP Pipeline</title>
+
+    <!-- Bootstrap 5 CSS from CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YcnS/1p8PBdPp0hBnluQ7blDHMIiGqLN2Y+"
+          crossorigin="anonymous">
+
+    <!-- Bootstrap Icons from CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+          rel="stylesheet">
+
+    <!-- Custom styles for the biotech green/science theme -->
+    <style>
+        /* ===== Root color variables for the biotech green theme ===== */
+        :root {
+            --biotech-dark: #2d6a4f;
+            --biotech-medium: #40916c;
+            --biotech-light: #52b788;
+            --biotech-lighter: #95d5b2;
+            --biotech-lightest: #d8f3dc;
+            --biotech-bg: #f0faf4;
+        }
+
+        /* ===== Global body styles ===== */
+        body {
+            background-color: var(--biotech-bg);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #1b4332;
+        }
+
+        /* ===== Navbar styling with dark biotech green ===== */
+        .navbar {
+            background: linear-gradient(135deg, var(--biotech-dark), var(--biotech-medium));
+            box-shadow: 0 2px 10px rgba(45, 106, 79, 0.3);
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.4rem;
+            letter-spacing: 0.5px;
+        }
+
+        /* ===== Hero section with gradient background ===== */
+        .hero-section {
+            background: linear-gradient(135deg, var(--biotech-dark) 0%, var(--biotech-medium) 50%, var(--biotech-light) 100%);
+            color: white;
+            padding: 3rem 0;
+            margin-bottom: 2rem;
+        }
+
+        .hero-section h1 {
+            font-weight: 700;
+            font-size: 2.5rem;
+        }
+
+        .hero-section p {
+            font-size: 1.15rem;
+            opacity: 0.9;
+        }
+
+        /* ===== NLP feature card styling ===== */
+        .nlp-card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(45, 106, 79, 0.1);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin-bottom: 2rem;
+            overflow: hidden;
+        }
+
+        .nlp-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(45, 106, 79, 0.2);
+        }
+
+        /* ===== Card header with green gradient ===== */
+        .nlp-card .card-header {
+            background: linear-gradient(135deg, var(--biotech-dark), var(--biotech-medium));
+            color: white;
+            font-weight: 600;
+            font-size: 1.15rem;
+            padding: 1rem 1.25rem;
+            border: none;
+        }
+
+        .nlp-card .card-header i {
+            margin-right: 8px;
+            font-size: 1.2rem;
+        }
+
+        .nlp-card .card-body {
+            padding: 1.5rem;
+        }
+
+        /* ===== Textarea styling ===== */
+        .nlp-textarea {
+            border: 2px solid var(--biotech-lighter);
+            border-radius: 8px;
+            resize: vertical;
+            min-height: 120px;
+            font-size: 0.95rem;
+            transition: border-color 0.2s ease;
+        }
+
+        .nlp-textarea:focus {
+            border-color: var(--biotech-medium);
+            box-shadow: 0 0 0 0.2rem rgba(64, 145, 108, 0.25);
+        }
+
+        /* ===== Submit button styling ===== */
+        .btn-biotech {
+            background: linear-gradient(135deg, var(--biotech-medium), var(--biotech-light));
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: 0.6rem 1.5rem;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-biotech:hover {
+            background: linear-gradient(135deg, var(--biotech-dark), var(--biotech-medium));
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(45, 106, 79, 0.3);
+        }
+
+        .btn-biotech:disabled {
+            opacity: 0.65;
+            transform: none;
+        }
+
+        /* ===== Result display area ===== */
+        .result-area {
+            background-color: var(--biotech-lightest);
+            border: 1px solid var(--biotech-lighter);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin-top: 1rem;
+            min-height: 60px;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-area.show {
+            display: block;
+        }
+
+        .result-area h6 {
+            color: var(--biotech-dark);
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        /* ===== Loading spinner ===== */
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            padding: 1rem;
+        }
+
+        .loading-spinner.active {
+            display: block;
+        }
+
+        .spinner-border {
+            color: var(--biotech-medium);
+        }
+
+        /* ===== Entity tag styling for NER results ===== */
+        .entity-tag {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            margin: 0.2rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .entity-gene {
+            background-color: #cce5ff;
+            color: #004085;
+            border: 1px solid #b8daff;
+        }
+
+        .entity-disease {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .entity-chemical {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+        }
+
+        .entity-species {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .entity-default {
+            background-color: #e2e3e5;
+            color: #383d41;
+            border: 1px solid #d6d8db;
+        }
+
+        /* ===== Source document card for RAG results ===== */
+        .source-doc {
+            background-color: white;
+            border: 1px solid var(--biotech-lighter);
+            border-left: 4px solid var(--biotech-medium);
+            border-radius: 4px;
+            padding: 0.75rem 1rem;
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .source-doc .source-label {
+            color: var(--biotech-medium);
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        /* ===== Confidence badge ===== */
+        .confidence-badge {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .confidence-high {
+            background-color: #d4edda;
+            color: #155724;
+        }
+
+        .confidence-medium {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+
+        .confidence-low {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        /* ===== Footer styling ===== */
+        footer {
+            background: linear-gradient(135deg, var(--biotech-dark), #1b4332);
+            color: rgba(255, 255, 255, 0.85);
+            padding: 2rem 0;
+            margin-top: 3rem;
+        }
+
+        footer a {
+            color: var(--biotech-lighter);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            color: white;
+        }
+
+        /* ===== Error alert styling ===== */
+        .error-alert {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            border-radius: 8px;
+            color: #721c24;
+            padding: 0.75rem 1rem;
+            margin-top: 0.5rem;
+        }
+
+        /* ===== Status indicator dot ===== */
+        .status-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        .status-dot.online {
+            background-color: #52b788;
+        }
+
+        .status-dot.offline {
+            background-color: #e63946;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== Navigation Bar ===== -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <!-- Brand logo and name with DNA helix icon -->
+            <a class="navbar-brand" href="/">
+                <i class="bi bi-bezier2"></i> Biotech NLP Pipeline
+            </a>
+
+            <!-- Mobile hamburger toggle button -->
+            <button class="navbar-toggler" type="button"
+                    data-bs-toggle="collapse" data-bs-target="#navbarNav"
+                    aria-controls="navbarNav" aria-expanded="false"
+                    aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <!-- Navigation links -->
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#classify-section">Classification</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#multiclass-section">Multiclass</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#ner-section">NER</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#rag-section">RAG Query</a>
+                    </li>
+                    <li class="nav-item">
+                        <!-- Health status indicator -->
+                        <a class="nav-link" href="#" id="health-link">
+                            <span class="status-dot online" id="health-dot"></span> Status
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ===== Hero Section ===== -->
+    <section class="hero-section text-center">
+        <div class="container">
+            <h1><i class="bi bi-bezier2"></i> Biotech NLP Pipeline</h1>
+            <p class="lead mt-3">
+                Advanced Natural Language Processing for Biomedical Text Analysis
+            </p>
+            <p>
+                Binary Classification | Multiclass Classification |
+                Named Entity Recognition | Retrieval-Augmented Generation
+            </p>
+        </div>
+    </section>
+
+    <!-- ===== Main Content ===== -->
+    <div class="container">
+        <div class="row">
+
+            <!-- ====================================================== -->
+            <!-- Card 1: Binary Classification                          -->
+            <!-- ====================================================== -->
+            <div class="col-lg-6" id="classify-section">
+                <div class="card nlp-card">
+                    <!-- Card header with icon -->
+                    <div class="card-header">
+                        <i class="bi bi-check2-circle"></i> Binary Classification
+                    </div>
+                    <div class="card-body">
+                        <!-- Description of the feature -->
+                        <p class="text-muted mb-3">
+                            Determine whether a biomedical text supports a scientific hypothesis.
+                            Returns a yes/no prediction with confidence score.
+                        </p>
+
+                        <!-- Text input area with sample biotech text -->
+                        <textarea class="form-control nlp-textarea"
+                                  id="classify-input"
+                                  placeholder="Enter biomedical text for classification..."
+                        >BRCA1 mutations are associated with increased breast cancer risk. Studies have shown that carriers of pathogenic BRCA1 variants have a significantly elevated lifetime risk of developing both breast and ovarian cancers compared to the general population.</textarea>
+
+                        <!-- Submit button -->
+                        <button class="btn btn-biotech mt-3" id="classify-btn"
+                                onclick="runClassification()">
+                            <i class="bi bi-play-fill"></i> Classify Text
+                        </button>
+
+                        <!-- Loading spinner (hidden by default) -->
+                        <div class="loading-spinner" id="classify-loading">
+                            <div class="spinner-border" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="text-muted mt-2">Analyzing text...</p>
+                        </div>
+
+                        <!-- Result display area (hidden by default) -->
+                        <div class="result-area" id="classify-result">
+                            <!-- Results will be populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====================================================== -->
+            <!-- Card 2: Multiclass Classification                      -->
+            <!-- ====================================================== -->
+            <div class="col-lg-6" id="multiclass-section">
+                <div class="card nlp-card">
+                    <!-- Card header with icon -->
+                    <div class="card-header">
+                        <i class="bi bi-diagram-3"></i> Multiclass Classification
+                    </div>
+                    <div class="card-body">
+                        <!-- Description of the feature -->
+                        <p class="text-muted mb-3">
+                            Predict the research area category of a biomedical text.
+                            Returns the most likely area with confidence scores across all categories.
+                        </p>
+
+                        <!-- Text input area with sample biotech text -->
+                        <textarea class="form-control nlp-textarea"
+                                  id="multiclass-input"
+                                  placeholder="Enter biomedical text for research area classification..."
+                        >The inhibition of acetylcholinesterase by organophosphates leads to accumulation of acetylcholine at synaptic junctions, causing overstimulation of cholinergic receptors. This mechanism is the basis for both the toxic effects of nerve agents and the therapeutic action of certain Alzheimer's disease medications.</textarea>
+
+                        <!-- Submit button -->
+                        <button class="btn btn-biotech mt-3" id="multiclass-btn"
+                                onclick="runMulticlass()">
+                            <i class="bi bi-play-fill"></i> Classify Research Area
+                        </button>
+
+                        <!-- Loading spinner (hidden by default) -->
+                        <div class="loading-spinner" id="multiclass-loading">
+                            <div class="spinner-border" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="text-muted mt-2">Classifying research area...</p>
+                        </div>
+
+                        <!-- Result display area (hidden by default) -->
+                        <div class="result-area" id="multiclass-result">
+                            <!-- Results will be populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====================================================== -->
+            <!-- Card 3: Named Entity Recognition                       -->
+            <!-- ====================================================== -->
+            <div class="col-lg-6" id="ner-section">
+                <div class="card nlp-card">
+                    <!-- Card header with icon -->
+                    <div class="card-header">
+                        <i class="bi bi-tags"></i> Named Entity Recognition (NER)
+                    </div>
+                    <div class="card-body">
+                        <!-- Description of the feature -->
+                        <p class="text-muted mb-3">
+                            Extract biomedical entities from text including genes, proteins, diseases,
+                            chemicals, and species. Powered by the d4data/biomedical-ner-all model.
+                        </p>
+
+                        <!-- Text input area with sample biotech text -->
+                        <textarea class="form-control nlp-textarea"
+                                  id="ner-input"
+                                  placeholder="Enter biomedical text for entity extraction..."
+                        >BRCA1 mutations are associated with increased breast cancer risk. The TP53 tumor suppressor gene also plays a critical role in DNA repair mechanisms. Treatment with trastuzumab has shown efficacy in HER2-positive breast cancer patients. Metformin, originally developed for type 2 diabetes, is being investigated for its potential anti-cancer properties.</textarea>
+
+                        <!-- Submit button -->
+                        <button class="btn btn-biotech mt-3" id="ner-btn"
+                                onclick="runNER()">
+                            <i class="bi bi-play-fill"></i> Extract Entities
+                        </button>
+
+                        <!-- Loading spinner (hidden by default) -->
+                        <div class="loading-spinner" id="ner-loading">
+                            <div class="spinner-border" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="text-muted mt-2">Extracting entities...</p>
+                        </div>
+
+                        <!-- Result display area (hidden by default) -->
+                        <div class="result-area" id="ner-result">
+                            <!-- Results will be populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ====================================================== -->
+            <!-- Card 4: RAG Query                                      -->
+            <!-- ====================================================== -->
+            <div class="col-lg-6" id="rag-section">
+                <div class="card nlp-card">
+                    <!-- Card header with icon -->
+                    <div class="card-header">
+                        <i class="bi bi-search"></i> RAG Query
+                    </div>
+                    <div class="card-body">
+                        <!-- Description of the feature -->
+                        <p class="text-muted mb-3">
+                            Ask questions about biotech topics and get AI-generated answers
+                            grounded in retrieved source documents from the knowledge base.
+                        </p>
+
+                        <!-- Text input area with sample question -->
+                        <textarea class="form-control nlp-textarea"
+                                  id="rag-input"
+                                  placeholder="Ask a biotech question..."
+                        >What is the role of CRISPR-Cas9 in gene therapy?</textarea>
+
+                        <!-- Submit button -->
+                        <button class="btn btn-biotech mt-3" id="rag-btn"
+                                onclick="runRAG()">
+                            <i class="bi bi-play-fill"></i> Ask Question
+                        </button>
+
+                        <!-- Loading spinner (hidden by default) -->
+                        <div class="loading-spinner" id="rag-loading">
+                            <div class="spinner-border" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="text-muted mt-2">Searching knowledge base...</p>
+                        </div>
+
+                        <!-- Result display area (hidden by default) -->
+                        <div class="result-area" id="rag-result">
+                            <!-- Results will be populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- end row -->
+    </div><!-- end container -->
+
+    <!-- ===== Footer ===== -->
+    <footer>
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <h5><i class="bi bi-bezier2"></i> Biotech NLP Pipeline</h5>
+                    <p class="mb-0">
+                        Advanced NLP tools for biomedical text analysis.
+                        Built with Django, Hugging Face Transformers, and LangChain.
+                    </p>
+                </div>
+                <div class="col-md-3">
+                    <h6>Features</h6>
+                    <ul class="list-unstyled">
+                        <li><a href="#classify-section">Binary Classification</a></li>
+                        <li><a href="#multiclass-section">Multiclass Classification</a></li>
+                        <li><a href="#ner-section">Named Entity Recognition</a></li>
+                        <li><a href="#rag-section">RAG Query</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-3">
+                    <h6>Technology</h6>
+                    <ul class="list-unstyled">
+                        <li>BiomedBERT</li>
+                        <li>d4data/biomedical-ner-all</li>
+                        <li>FAISS Vector Store</li>
+                        <li>LangChain RAG</li>
+                    </ul>
+                </div>
+            </div>
+            <hr style="border-color: rgba(255,255,255,0.2);">
+            <p class="text-center mb-0">
+                2026 Biotech NLP Pipeline Project. Built for advanced biomedical text analysis.
+            </p>
+        </div>
+    </footer>
+
+    <!-- jQuery from CDN (used for AJAX calls) -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"
+            integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
+            crossorigin="anonymous"></script>
+
+    <!-- Bootstrap 5 JS Bundle from CDN (includes Popper.js) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+            crossorigin="anonymous"></script>
+
+    <!-- ===== JavaScript for AJAX API Calls ===== -->
+    <script>
+        /**
+         * Helper function to get the CSS class for a confidence score.
+         * Maps confidence levels to visual badge styles.
+         *
+         * @param {number} score - Confidence score between 0 and 1
+         * @returns {string} CSS class name for the confidence badge
+         */
+        function getConfidenceClass(score) {
+            // High confidence: green badge (score >= 0.7)
+            if (score >= 0.7) return 'confidence-high';
+            // Medium confidence: yellow badge (score >= 0.4)
+            if (score >= 0.4) return 'confidence-medium';
+            // Low confidence: red badge (score < 0.4)
+            return 'confidence-low';
+        }
+
+        /**
+         * Helper function to get the CSS class for an entity type.
+         * Maps biomedical entity types to color-coded tag styles.
+         *
+         * @param {string} entityType - The type of biomedical entity
+         * @returns {string} CSS class name for the entity tag
+         */
+        function getEntityClass(entityType) {
+            // Normalize the entity type to uppercase for comparison
+            var type = entityType.toUpperCase();
+
+            // Map entity types to their color-coded CSS classes
+            if (type.indexOf('GENE') !== -1 || type.indexOf('PROTEIN') !== -1) {
+                return 'entity-gene';
+            }
+            if (type.indexOf('DISEASE') !== -1 || type.indexOf('DISORDER') !== -1) {
+                return 'entity-disease';
+            }
+            if (type.indexOf('CHEMICAL') !== -1 || type.indexOf('DRUG') !== -1) {
+                return 'entity-chemical';
+            }
+            if (type.indexOf('SPECIES') !== -1 || type.indexOf('ORGANISM') !== -1) {
+                return 'entity-species';
+            }
+            // Default style for unrecognized entity types
+            return 'entity-default';
+        }
+
+        /**
+         * Helper function to safely escape HTML characters in text.
+         * Prevents XSS attacks when displaying user-provided content.
+         *
+         * @param {string} text - Raw text to escape
+         * @returns {string} HTML-safe escaped text
+         */
+        function escapeHtml(text) {
+            var div = document.createElement('div');
+            div.appendChild(document.createTextNode(text));
+            return div.innerHTML;
+        }
+
+        /**
+         * Show loading spinner and hide previous results for a section.
+         *
+         * @param {string} section - Section identifier (e.g., 'classify', 'ner')
+         */
+        function showLoading(section) {
+            // Show the loading spinner
+            $('#' + section + '-loading').addClass('active');
+            // Hide any previous results
+            $('#' + section + '-result').removeClass('show');
+            // Disable the submit button to prevent duplicate requests
+            $('#' + section + '-btn').prop('disabled', true);
+        }
+
+        /**
+         * Hide loading spinner for a section.
+         *
+         * @param {string} section - Section identifier (e.g., 'classify', 'ner')
+         */
+        function hideLoading(section) {
+            // Hide the loading spinner
+            $('#' + section + '-loading').removeClass('active');
+            // Re-enable the submit button
+            $('#' + section + '-btn').prop('disabled', false);
+        }
+
+        /**
+         * Display an error message in a section's result area.
+         *
+         * @param {string} section - Section identifier
+         * @param {string} message - Error message to display
+         */
+        function showError(section, message) {
+            var resultDiv = $('#' + section + '-result');
+            resultDiv.html(
+                '<div class="error-alert">' +
+                '<i class="bi bi-exclamation-triangle"></i> ' +
+                '<strong>Error:</strong> ' + escapeHtml(message) +
+                '</div>'
+            );
+            resultDiv.addClass('show');
+        }
+
+        /* ============================================================
+         * Binary Classification AJAX Call
+         * Sends text to /api/classify/ and displays the prediction
+         * ============================================================ */
+        function runClassification() {
+            // Get the input text from the textarea
+            var text = $('#classify-input').val().trim();
+
+            // Validate that text is not empty
+            if (!text) {
+                showError('classify', 'Please enter some text to classify.');
+                return;
+            }
+
+            // Show loading state
+            showLoading('classify');
+
+            // Send AJAX POST request to the classification endpoint
+            $.ajax({
+                url: '/api/classify/',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ text: text }),
+                success: function(data) {
+                    // Hide the loading spinner
+                    hideLoading('classify');
+
+                    // Determine the confidence level CSS class
+                    var confClass = getConfidenceClass(data.confidence);
+
+                    // Determine the prediction display text and icon
+                    var predText = data.prediction === 'yes' ? 'Supports Hypothesis' : 'Does Not Support';
+                    var predIcon = data.prediction === 'yes' ? 'bi-check-circle-fill' : 'bi-x-circle-fill';
+                    var predColor = data.prediction === 'yes' ? '#2d6a4f' : '#e63946';
+
+                    // Build the result HTML
+                    var html = '<h6><i class="bi bi-clipboard-data"></i> Classification Result</h6>';
+                    html += '<div class="mb-2">';
+                    html += '<i class="bi ' + predIcon + '" style="color:' + predColor + ';font-size:1.3rem;"></i> ';
+                    html += '<strong style="color:' + predColor + ';">' + predText + '</strong>';
+                    html += '</div>';
+                    html += '<div class="mb-2">';
+                    html += 'Confidence: <span class="confidence-badge ' + confClass + '">';
+                    html += (data.confidence * 100).toFixed(1) + '%</span>';
+                    html += '</div>';
+
+                    // Show a note if using simulated predictions
+                    if (data.note) {
+                        html += '<div class="text-muted mt-2" style="font-size:0.85rem;">';
+                        html += '<i class="bi bi-info-circle"></i> ' + escapeHtml(data.note);
+                        html += '</div>';
+                    }
+
+                    // Display the result
+                    var resultDiv = $('#classify-result');
+                    resultDiv.html(html);
+                    resultDiv.addClass('show');
+                },
+                error: function(xhr) {
+                    // Hide loading and show error message
+                    hideLoading('classify');
+                    var msg = 'An error occurred during classification.';
+                    try {
+                        var errData = JSON.parse(xhr.responseText);
+                        if (errData.error) msg = errData.error;
+                    } catch(e) { /* use default message */ }
+                    showError('classify', msg);
+                }
+            });
+        }
+
+        /* ============================================================
+         * Multiclass Classification AJAX Call
+         * Sends text to /api/multiclass/ and displays research area
+         * ============================================================ */
+        function runMulticlass() {
+            // Get the input text from the textarea
+            var text = $('#multiclass-input').val().trim();
+
+            // Validate that text is not empty
+            if (!text) {
+                showError('multiclass', 'Please enter some text to classify.');
+                return;
+            }
+
+            // Show loading state
+            showLoading('multiclass');
+
+            // Send AJAX POST request to the multiclass endpoint
+            $.ajax({
+                url: '/api/multiclass/',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ text: text }),
+                success: function(data) {
+                    // Hide the loading spinner
+                    hideLoading('multiclass');
+
+                    // Build the result HTML with predicted class
+                    var html = '<h6><i class="bi bi-diagram-3"></i> Research Area Prediction</h6>';
+                    html += '<div class="mb-2">';
+                    html += '<strong>Predicted Area:</strong> ';
+                    html += '<span style="color:var(--biotech-dark);font-weight:700;font-size:1.1rem;">';
+                    html += escapeHtml(data.predicted_class) + '</span>';
+                    html += '</div>';
+
+                    // Display the top confidence score
+                    var confClass = getConfidenceClass(data.confidence);
+                    html += '<div class="mb-3">';
+                    html += 'Top Confidence: <span class="confidence-badge ' + confClass + '">';
+                    html += (data.confidence * 100).toFixed(1) + '%</span>';
+                    html += '</div>';
+
+                    // Display all category scores as progress bars
+                    if (data.all_scores) {
+                        html += '<h6 class="mt-3">All Category Scores:</h6>';
+
+                        // Sort scores by value in descending order
+                        var sortedScores = Object.entries(data.all_scores).sort(function(a, b) {
+                            return b[1] - a[1];
+                        });
+
+                        // Render each score as a labeled progress bar
+                        for (var i = 0; i < sortedScores.length; i++) {
+                            var label = sortedScores[i][0];
+                            var score = sortedScores[i][1];
+                            var pct = (score * 100).toFixed(1);
+                            html += '<div class="mb-1">';
+                            html += '<small class="text-muted">' + escapeHtml(label) + '</small>';
+                            html += '<div class="progress" style="height:20px;">';
+                            html += '<div class="progress-bar" role="progressbar" ';
+                            html += 'style="width:' + pct + '%;background-color:var(--biotech-medium);" ';
+                            html += 'aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100">';
+                            html += pct + '%</div></div></div>';
+                        }
+                    }
+
+                    // Show a note if using simulated predictions
+                    if (data.note) {
+                        html += '<div class="text-muted mt-2" style="font-size:0.85rem;">';
+                        html += '<i class="bi bi-info-circle"></i> ' + escapeHtml(data.note);
+                        html += '</div>';
+                    }
+
+                    // Display the result
+                    var resultDiv = $('#multiclass-result');
+                    resultDiv.html(html);
+                    resultDiv.addClass('show');
+                },
+                error: function(xhr) {
+                    // Hide loading and show error message
+                    hideLoading('multiclass');
+                    var msg = 'An error occurred during classification.';
+                    try {
+                        var errData = JSON.parse(xhr.responseText);
+                        if (errData.error) msg = errData.error;
+                    } catch(e) { /* use default message */ }
+                    showError('multiclass', msg);
+                }
+            });
+        }
+
+        /* ============================================================
+         * Named Entity Recognition AJAX Call
+         * Sends text to /api/ner/ and displays extracted entities
+         * ============================================================ */
+        function runNER() {
+            // Get the input text from the textarea
+            var text = $('#ner-input').val().trim();
+
+            // Validate that text is not empty
+            if (!text) {
+                showError('ner', 'Please enter some text for entity extraction.');
+                return;
+            }
+
+            // Show loading state
+            showLoading('ner');
+
+            // Send AJAX POST request to the NER endpoint
+            $.ajax({
+                url: '/api/ner/',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ text: text }),
+                success: function(data) {
+                    // Hide the loading spinner
+                    hideLoading('ner');
+
+                    // Build the result HTML with entity count
+                    var html = '<h6><i class="bi bi-tags"></i> Extracted Entities</h6>';
+                    html += '<div class="mb-2">';
+                    html += '<strong>Found ' + data.count + ' entities</strong>';
+                    html += '</div>';
+
+                    // Display each entity as a colored tag
+                    if (data.entities && data.entities.length > 0) {
+                        html += '<div class="mb-3">';
+                        for (var i = 0; i < data.entities.length; i++) {
+                            var entity = data.entities[i];
+                            var entityClass = getEntityClass(entity.entity_type);
+                            var scoreText = (entity.score * 100).toFixed(1);
+
+                            // Create entity tag with type label and score
+                            html += '<span class="entity-tag ' + entityClass + '">';
+                            html += '<strong>' + escapeHtml(entity.text) + '</strong>';
+                            html += ' <small>(' + escapeHtml(entity.entity_type);
+                            html += ' - ' + scoreText + '%)</small>';
+                            html += '</span> ';
+                        }
+                        html += '</div>';
+
+                        // Display a detailed table of entities
+                        html += '<h6 class="mt-3">Entity Details:</h6>';
+                        html += '<div class="table-responsive">';
+                        html += '<table class="table table-sm table-hover">';
+                        html += '<thead><tr>';
+                        html += '<th>Entity</th><th>Type</th><th>Confidence</th>';
+                        html += '<th>Position</th>';
+                        html += '</tr></thead><tbody>';
+
+                        for (var j = 0; j < data.entities.length; j++) {
+                            var ent = data.entities[j];
+                            html += '<tr>';
+                            html += '<td><strong>' + escapeHtml(ent.text) + '</strong></td>';
+                            html += '<td>' + escapeHtml(ent.entity_type) + '</td>';
+                            html += '<td>' + (ent.score * 100).toFixed(1) + '%</td>';
+                            html += '<td>' + ent.start + '-' + ent.end + '</td>';
+                            html += '</tr>';
+                        }
+
+                        html += '</tbody></table></div>';
+                    } else {
+                        html += '<p class="text-muted">No entities found in the input text.</p>';
+                    }
+
+                    // Show a note if using simulated entities
+                    if (data.note) {
+                        html += '<div class="text-muted mt-2" style="font-size:0.85rem;">';
+                        html += '<i class="bi bi-info-circle"></i> ' + escapeHtml(data.note);
+                        html += '</div>';
+                    }
+
+                    // Display the result
+                    var resultDiv = $('#ner-result');
+                    resultDiv.html(html);
+                    resultDiv.addClass('show');
+                },
+                error: function(xhr) {
+                    // Hide loading and show error message
+                    hideLoading('ner');
+                    var msg = 'An error occurred during entity extraction.';
+                    try {
+                        var errData = JSON.parse(xhr.responseText);
+                        if (errData.error) msg = errData.error;
+                    } catch(e) { /* use default message */ }
+                    showError('ner', msg);
+                }
+            });
+        }
+
+        /* ============================================================
+         * RAG Query AJAX Call
+         * Sends question to /api/rag/ and displays the answer
+         * ============================================================ */
+        function runRAG() {
+            // Get the input question from the textarea
+            var question = $('#rag-input').val().trim();
+
+            // Validate that question is not empty
+            if (!question) {
+                showError('rag', 'Please enter a question.');
+                return;
+            }
+
+            // Show loading state
+            showLoading('rag');
+
+            // Send AJAX POST request to the RAG endpoint
+            $.ajax({
+                url: '/api/rag/',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ question: question }),
+                success: function(data) {
+                    // Hide the loading spinner
+                    hideLoading('rag');
+
+                    // Build the result HTML with the generated answer
+                    var html = '<h6><i class="bi bi-chat-dots"></i> Answer</h6>';
+
+                    // Display confidence score
+                    var confClass = getConfidenceClass(data.confidence);
+                    html += '<div class="mb-2">';
+                    html += 'Confidence: <span class="confidence-badge ' + confClass + '">';
+                    html += (data.confidence * 100).toFixed(1) + '%</span>';
+                    html += '</div>';
+
+                    // Display the generated answer
+                    html += '<div class="mb-3" style="line-height:1.6;">';
+                    html += '<p>' + escapeHtml(data.answer) + '</p>';
+                    html += '</div>';
+
+                    // Display source documents if available
+                    if (data.source_documents && data.source_documents.length > 0) {
+                        html += '<h6><i class="bi bi-journal-text"></i> Source Documents</h6>';
+
+                        for (var i = 0; i < data.source_documents.length; i++) {
+                            var source = data.source_documents[i];
+                            html += '<div class="source-doc">';
+                            html += '<div class="source-label">';
+                            html += '<i class="bi bi-file-text"></i> ';
+                            html += escapeHtml(source.source || 'Unknown Source');
+                            if (source.page) {
+                                html += ' (Page ' + source.page + ')';
+                            }
+                            html += '</div>';
+                            html += '<div class="mt-1">' + escapeHtml(source.content) + '</div>';
+                            html += '</div>';
+                        }
+                    }
+
+                    // Show a note if using simulated answer
+                    if (data.note) {
+                        html += '<div class="text-muted mt-2" style="font-size:0.85rem;">';
+                        html += '<i class="bi bi-info-circle"></i> ' + escapeHtml(data.note);
+                        html += '</div>';
+                    }
+
+                    // Display the result
+                    var resultDiv = $('#rag-result');
+                    resultDiv.html(html);
+                    resultDiv.addClass('show');
+                },
+                error: function(xhr) {
+                    // Hide loading and show error message
+                    hideLoading('rag');
+                    var msg = 'An error occurred during RAG query.';
+                    try {
+                        var errData = JSON.parse(xhr.responseText);
+                        if (errData.error) msg = errData.error;
+                    } catch(e) { /* use default message */ }
+                    showError('rag', msg);
+                }
+            });
+        }
+
+        /* ============================================================
+         * Health Check
+         * Checks the API health status on page load
+         * ============================================================ */
+        function checkHealth() {
+            // Send GET request to the health check endpoint
+            $.ajax({
+                url: '/api/health/',
+                type: 'GET',
+                success: function(data) {
+                    // Update the health status indicator to green (online)
+                    var dot = $('#health-dot');
+                    dot.removeClass('offline').addClass('online');
+                    dot.attr('title', 'Service: ' + data.status);
+                },
+                error: function() {
+                    // Update the health status indicator to red (offline)
+                    var dot = $('#health-dot');
+                    dot.removeClass('online').addClass('offline');
+                    dot.attr('title', 'Service: offline');
+                }
+            });
+        }
+
+        /* ============================================================
+         * Initialize on page load
+         * Run health check when the DOM is ready
+         * ============================================================ */
+        $(document).ready(function() {
+            // Check the health status of the API on page load
+            checkHealth();
+
+            // Allow pressing Ctrl+Enter to submit in any textarea
+            $('.nlp-textarea').on('keydown', function(e) {
+                if (e.ctrlKey && e.key === 'Enter') {
+                    // Find and click the submit button in the same card
+                    $(this).closest('.card-body').find('.btn-biotech').click();
+                }
+            });
+        });
+    </script>
+
+</body>
+</html>
